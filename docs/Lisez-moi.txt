@@ -1,0 +1,102 @@
+CLAVIER MAOHI POUR macOS — version 1.1
+=======================================
+
+Disposition de clavier tahitienne « Maohi » pour Mac, d'après la version
+Windows. Elle reprend le clavier AZERTY du Mac
+(MacBook, iMac, Magic Keyboard) : toutes les touches restent à leur place,
+avec en plus les tārava (ā ē ī ō ū) et le ʻeta.
+
+Le fichier « Carte du clavier Maohi.pdf » montre toutes les touches et peut être
+imprimé.
+
+
+INSTALLATION
+------------
+1. Double-cliquez sur « Installer Maohi ».
+   macOS demande si vous voulez ouvrir une app téléchargée depuis Internet :
+   cliquez sur « Ouvrir ».
+2. Cliquez sur « Installer ».
+3. Si le clavier n'est pas activé automatiquement, cliquez sur « Ouvrir les
+   Réglages ». Ensuite, dans Méthodes de saisie > Modifier… > « + », tapez
+   « Maohi » dans le champ de recherche (il est rangé dans « Autres »),
+   choisissez-le, puis cliquez sur Ajouter.
+   Si Réglages Système était déjà ouvert, quittez-le d'abord avec ⌘ Q pour
+   qu'il affiche la nouvelle liste.
+
+Pour réinstaller ou désinstaller, relancez « Installer Maohi ».
+
+Version de test non signée : si macOS refuse de l'ouvrir, allez dans Réglages
+Système > Confidentialité et sécurité et cliquez sur « Ouvrir quand même ».
+
+
+INSTALLATION MANUELLE (sans l'application)
+------------------------------------------
+1. Dans le Finder, menu Aller > Aller au dossier… (⌘ ⇧ G), tapez
+   ~/Library/Keyboard Layouts. Si ce dossier n'existe pas, créez-le.
+2. Copiez-y les deux fichiers du dossier « Installation manuelle » :
+   Maohi.keylayout et Maohi.icns.
+3. Réglages Système > Clavier > Méthodes de saisie > Modifier… > « + », tapez
+   « Maohi » dans le champ de recherche, choisissez-le, puis cliquez sur Ajouter.
+   S'il n'apparaît pas, fermez la session, rouvrez-la, puis recommencez.
+
+
+AIDE-MÉMOIRE
+------------
+  Maj + ^  puis  a e i o u           →  ā ē ī ō ū
+  Maj + ^  puis  Maj + A E I O U     →  Ā Ē Ī Ō Ū
+  ⌥ + '  (touche 4)                  →  ʻ  (ʻeta) — ou Maj + ^ puis '
+  Maj + ^  deux fois, puis  e i u …  →  ë ï ü ä ö ÿ  (tréma)
+  Maj + ^  puis  espace              →  ¯
+  ^  puis  voyelle                   →  â ê î ô û
+
+Toutes les autres touches sont celles de la disposition « Français » d'Apple.
+Quelques exemples :
+  • @ et # : touche en haut à gauche
+  • € = ⌥ $          • | = ⌥ ⇧ L          • \ = ⌥ ⇧ :
+  • { } = ⌥ ( et ⌥ )          • [ ] = ⌥ ⇧ ( et ⌥ ⇧ )
+  • ~ = ⌥ N puis espace       • ë = ⌥ é       • ï = ⌥ ⇧ I
+Verr. Maj donne les capitales accentuées (É È Ç À Ù). Pour les chiffres, utilisez Maj.
+
+Pour voir le clavier à l'écran : menu de saisie (en haut à droite) >
+« Afficher le visualiseur de clavier ».
+
+
+NOUVEAUTÉS DE LA VERSION 1.1
+----------------------------
+  • ʻEta (ʻ), selon l'orthographe de l'Académie tahitienne : ⌥ + ', ou Maj + ^ puis '.
+  • Le tréma revient : Maj + ^ deux fois, puis la voyelle (Noël, maïs, aigüe).
+  • Maj + ^ puis Maj + Y donne Ÿ.
+  • Installateur « Installer Maohi » : installation et désinstallation en un clic,
+    avec un aide-mémoire intégré.
+  • Carte du clavier imprimable (PDF).
+  • Une seule disposition, pour le clavier du Mac : la variante « PC » n'est plus
+    fournie.
+
+Toutes les touches de la version 1.0 sont à la même place, sauf deux détails :
+  • ⌥ + ' donnait ‘ ; il donne maintenant ʻ.
+  • Maj + ^ deux fois donnait ¯ ; on l'obtient toujours avec Maj + ^ puis espace.
+
+
+À PROPOS DE L'AVERTISSEMENT DE macOS
+------------------------------------
+Dans Réglages Système, macOS affiche pour Maohi : « The developer can access
+anything you type with this input source » (le développeur pourrait accéder à
+tout ce que vous tapez). Ce message apparaît pour tous les claviers qui ne
+viennent pas d'Apple.
+
+Maohi est un simple fichier de disposition (Maohi.keylayout) qui indique quelle
+touche donne quel caractère. Il ne contient aucun programme : il ne peut rien
+enregistrer et ne se connecte pas à Internet. Pour le vérifier, ouvrez-le avec
+TextEdit depuis ~/Library/Keyboard Layouts : ce n'est qu'une liste de touches et
+de caractères.
+
+
+EN CAS DE PROBLÈME
+------------------
+• « Maohi » n'apparaît pas dans la liste : quittez Réglages Système (⌘ Q) et
+  rouvrez-le. Si ça ne suffit pas, fermez la session, puis rouvrez-la.
+  Attention : « Maori » est un autre clavier, fourni par Apple.
+• Le journal de l'installateur se trouve dans ~/Library/Logs/Installer Maohi.log
+
+
+HOOMANA MEDIA - Fait avec passion en Polynésie

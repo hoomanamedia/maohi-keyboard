@@ -1,0 +1,23 @@
+<!ELEMENT keyboard (layouts, modifierMap+, keyMapSet+, actions?, terminators?)>
+<!ATTLIST keyboard group CDATA #REQUIRED id CDATA #REQUIRED name CDATA #REQUIRED maxout CDATA #IMPLIED>
+<!ELEMENT layouts (layout+)>
+<!ELEMENT layout EMPTY>
+<!ATTLIST layout first CDATA #REQUIRED last CDATA #REQUIRED mapSet IDREF #REQUIRED modifiers IDREF #REQUIRED>
+<!ELEMENT modifierMap (keyMapSelect+)>
+<!ATTLIST modifierMap id ID #REQUIRED defaultIndex CDATA #REQUIRED>
+<!ELEMENT keyMapSelect (modifier+)>
+<!ATTLIST keyMapSelect mapIndex CDATA #REQUIRED>
+<!ELEMENT modifier EMPTY>
+<!ATTLIST modifier keys CDATA #REQUIRED>
+<!ELEMENT keyMapSet (keyMap+)>
+<!ATTLIST keyMapSet id ID #REQUIRED>
+<!ELEMENT keyMap (key*)>
+<!ATTLIST keyMap index CDATA #REQUIRED baseMapSet IDREF #IMPLIED baseIndex CDATA #IMPLIED>
+<!ELEMENT key (action?)>
+<!ATTLIST key code CDATA #REQUIRED output CDATA #IMPLIED action IDREF #IMPLIED>
+<!ELEMENT actions (action+)>
+<!ELEMENT action (when+)>
+<!ATTLIST action id ID #REQUIRED>
+<!ELEMENT when EMPTY>
+<!ATTLIST when state CDATA #REQUIRED through CDATA #IMPLIED output CDATA #IMPLIED multiplier CDATA #IMPLIED next CDATA #IMPLIED>
+<!ELEMENT terminators (when+)>
