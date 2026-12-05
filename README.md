@@ -6,7 +6,7 @@
 
 ---
 
-« Maohi » est une disposition de clavier tahitienne, d'abord créée pour Windows.
+« Maohi » est une disposition de clavier tahitienne, d'abord créée pour Windows mais indisponible sur MacOS.
 Ce projet en propose une version pour **macOS**, avec un installateur en un clic.
 
 - **Disposition « Maohi »**, sur la base du clavier AZERTY du Mac : toutes les touches restent à leur place, avec en plus les tārava et le ʻeta.
