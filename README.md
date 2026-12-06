@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/images/logo.png" width="180" alt="Logo Clavier Maohi"></p>
 
-<h1 align="center">Clavier Maohi pour macOS</h1>
+<h1 align="center">Clavier Ma'ohi pour macOS</h1>
 
 <p align="center">Disposition de clavier tahitienne : tārava (ā ē ī ō ū), 'eta et tous les accents français.</p>
 
