@@ -2,14 +2,14 @@
 
 <h1 align="center">Clavier Maohi pour macOS</h1>
 
-<p align="center">Disposition de clavier tahitienne : tārava (ā ē ī ō ū), ʻeta et tous les accents français.</p>
+<p align="center">Disposition de clavier tahitienne : tārava (ā ē ī ō ū), 'eta et tous les accents français.</p>
 
 ---
 
-« Maohi » est une disposition de clavier tahitienne, d'abord créée pour Windows mais indisponible sur MacOS.
+« Maohi » est une disposition de clavier tahitienne, d'abord créée pour Windows.
 Ce projet en propose une version pour **macOS**, avec un installateur en un clic.
 
-- **Disposition « Maohi »**, sur la base du clavier AZERTY du Mac : toutes les touches restent à leur place, avec en plus les tārava et le ʻeta.
+- **Disposition « Maohi »**, sur la base du clavier AZERTY du Mac : toutes les touches restent à leur place, avec en plus les tārava. Le 'eta est l'apostrophe droite **'** de la touche 4.
 - **Installateur « Installer Maohi »** : il installe, met à jour ou désinstalle le clavier, sans mot de passe administrateur.
 - **Carte du clavier imprimable** : [docs/carte-clavier-maohi.pdf](docs/carte-clavier-maohi.pdf).
 
@@ -17,7 +17,7 @@ Ce projet en propose une version pour **macOS**, avec un installateur en un clic
 
 ## Télécharger
 
-Rendez-vous sur la page **[Releases](../../releases/latest)** et téléchargez `Clavier-Maohi-1.1.dmg`.
+Rendez-vous sur la page **[Releases](../../releases/latest)** et téléchargez `Clavier-Maohi-1.2.dmg`.
 Le même contenu existe en `.zip`.
 
 ## Installer
@@ -39,7 +39,7 @@ Fermez ensuite la session, puis ajoutez « Maohi » dans **Réglages Système �
 |---|---|
 | ā ē ī ō ū | **Maj + ^** puis la voyelle |
 | Ā Ē Ī Ō Ū | **Maj + ^** puis **Maj** + la voyelle |
-| ʻ (ʻeta) | **⌥ '** (touche 4), ou **Maj + ^** puis **'** |
+| ' ('eta) | **'** (touche 4, sans Maj) : l'apostrophe droite, comme dans *Mā'ohi* ou *'Ia ora na* |
 | ë ï ü ä ö ÿ | **Maj + ^** deux fois, puis la voyelle |
 | â ê î ô û | **^** puis la voyelle |
 
@@ -73,6 +73,7 @@ sources/                  disposition Windows d'origine, référence Apple, logo
 Les tests simulent la frappe sur chaque touche et chaque combinaison. Ils vérifient que :
 
 - « Maohi » reproduit la disposition « Français » d'Apple, à l'exception des ajouts tahitiens ;
+- le 'eta est bien l'apostrophe droite ' (U+0027), et aucune autre forme d'apostrophe ;
 - la conversion de la disposition Windows est fidèle, touche par touche ;
 - les phrases d'exemple se tapent correctement.
 

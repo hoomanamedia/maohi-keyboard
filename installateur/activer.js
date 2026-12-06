@@ -1,41 +1,45 @@
 // Enregistre, active et sélectionne le clavier Maohi sans fermer la session (API Text Input Sources).
 //
-//   osascript -l JavaScript activer.js enable  <ID> <fichier.keylayout> [<fichier.keylayout> …]
-//   osascript -l JavaScript activer.js disable <ID> [<ID> …]
+// Usage : osascript -l JavaScript activer.js enable  <ID> <chemin du .keylayout>
+//         osascript -l JavaScript activer.js disable <ID> [<ID> …]
+//         osascript -l JavaScript activer.js status  <ID>
 //
-// Résultat écrit sur la sortie :
-//   OK          enregistré, activé et sélectionné (vérifié dans la liste des sources actives)
-//   REGISTERED  enregistré : il apparaît dans Réglages Système, mais macOS a refusé l'activation automatique
-//   FAIL: …     échec ; l'installateur affiche les étapes manuelles
-//
-// Notes vérifiées sous macOS 27 :
-//   - les sources se passent telles quelles aux fonctions TIS (ObjC.castObjectToRef est refusé) ;
-//   - les clés de propriété sont des chaînes (« TISPropertyInputSourceID ») ;
-//   - l'état « activé » se vérifie avec la liste des sources actives (includeAllInstalled = false),
-//     car la lecture du booléen TISPropertyInputSourceIsEnabled ne passe pas le pont JavaScript.
+// enable écrit :
+//   OK         la disposition est activée (vérifié dans la liste des claviers actifs) et sélectionnée ;
+//   REGISTERED macOS la connaît, mais il faut l'ajouter dans Réglages Système ;
+//   FAIL: …    macOS ne la voit pas encore (il faudra peut-être fermer la session).
+// Les objets sont passés tels quels aux fonctions TIS (ObjC.castObjectToRef échoue avec
+// « Ref has incompatible type » sur les versions récentes de macOS).
 ObjC.import('Foundation');
 ObjC.import('Carbon');
 
-function sources(includeAllInstalled) {
-    var arr = ObjC.castRefToObject($.TISCreateInputSourceList(null, includeAllInstalled));
-    var list = [];
-    for (var i = 0; i < arr.count; i++) list.push(arr.objectAtIndex(i));
-    return list;
+var K_ID = 'TISPropertyInputSourceID';
+
+function sources(includeAll) {
+    var arr = ObjC.castRefToObject($.TISCreateInputSourceList(null, includeAll));
+    var out = [];
+    if (arr === undefined || arr === null || arr.isNil()) return out;
+    for (var i = 0; i < arr.count; i++) out.push(arr.objectAtIndex(i));
+    return out;
 }
 
 function idOf(src) {
-    return ObjC.castRefToObject($.TISGetInputSourceProperty(src, $('TISPropertyInputSourceID'))).js;
+    var r = $.TISGetInputSourceProperty(src, $(K_ID));
+    var o = ObjC.castRefToObject(r);
+    return (o === undefined || o === null || o.isNil()) ? null : ObjC.unwrap(o);
 }
 
-function find(id, includeAllInstalled) {
-    var list = sources(includeAllInstalled);
+// Source dont l'identifiant est exactement `id` (jamais une autre), parmi les sources actives
+// (includeAll = false) ou parmi toutes les sources installées (includeAll = true).
+function find(id, includeAll) {
+    var list = sources(includeAll);
     for (var i = 0; i < list.length; i++) if (idOf(list[i]) === id) return list[i];
     return null;
 }
 
-function waitFor(id, includeAllInstalled, tries) {
+function waitFor(id, includeAll, tries) {
     for (var t = 0; t < tries; t++) {
-        var s = find(id, includeAllInstalled);
+        var s = find(id, includeAll);
         if (s) return s;
         $.NSThread.sleepForTimeInterval(0.25);
     }
@@ -46,21 +50,26 @@ function run(argv) {
     var mode = argv[0];
     try {
         if (mode === 'enable') {
-            var id = argv[1];
-            for (var j = 2; j < argv.length; j++) $.TISRegisterInputSource($.NSURL.fileURLWithPath(argv[j]));
-            var src = waitFor(id, true, 20);
-            if (!src) return 'FAIL: source introuvable après enregistrement';
-            $.TISEnableInputSource(src);
-            if (!waitFor(id, false, 8)) return 'REGISTERED';
-            $.TISSelectInputSource(src);
+            var id = argv[1], path = argv[2];
+            if (path) $.TISRegisterInputSource($.NSURL.fileURLWithPath(path));
+            var src = waitFor(id, true, 20);            // l'enregistrement peut prendre un instant
+            if (!src) return 'FAIL: source introuvable';
+            if (!find(id, false)) $.TISEnableInputSource(src);
+            var on = waitFor(id, false, 8);             // l'activation n'est pas toujours acceptée par macOS
+            if (!on) return 'REGISTERED';
+            $.TISSelectInputSource(on);
             return 'OK';
         }
         if (mode === 'disable') {
-            for (var k = 1; k < argv.length; k++) {
-                var s = find(argv[k], false);
+            for (var j = 1; j < argv.length; j++) {
+                var s = find(argv[j], true);
                 if (s) $.TISDisableInputSource(s);
             }
             return 'OK';
+        }
+        if (mode === 'status') {
+            var known = !!find(argv[1], true), enabled = !!find(argv[1], false);
+            return (known ? 'installée' : 'inconnue') + (enabled ? ', activée' : ', non activée');
         }
         return 'FAIL: mode inconnu';
     } catch (e) {

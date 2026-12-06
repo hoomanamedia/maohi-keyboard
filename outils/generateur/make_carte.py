@@ -1,244 +1,271 @@
-"""Carte imprimable du clavier Maohi (PDF A4 paysage, une page par disposition).
+"""Carte imprimable du clavier Maohi (PDF A4 paysage), dessinée à partir de clavier/Maohi.keylayout.
 
-Toutes les touches et tous les exemples sont calculés à partir des fichiers .keylayout
-(simulation de frappe) : la carte ne peut pas diverger du clavier réel.
-Usage : python3 make_carte.py <dossier des .keylayout> <logo.png> <sortie.pdf>
-Nécessite Google Chrome / Chromium pour l'export PDF.
+Usage : python3 make_carte.py <Maohi.keylayout> <carte.pdf> [aperçu.png]
+Nécessite Google Chrome (ou Chromium) pour l'impression en PDF, et pdftoppm pour l'aperçu.
 """
-import base64, html, os, shutil, subprocess, sys, tempfile
-from pathlib import Path
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from klsim import Layout
+import base64
+import html
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
 
-ROOT = Path(__file__).resolve().parents[2]
-VERSION = (ROOT / 'VERSION').read_text().strip()
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
+sys.path.insert(0, HERE)
+from klsim import Layout  # noqa: E402
 
+VERSION = open(os.path.join(ROOT, 'VERSION'), encoding='utf-8').read().strip()
+LOGO = os.path.join(ROOT, 'docs', 'images', 'logo.png')
+APOS = "'"                                  # 'eta : apostrophe droite U+0027, jamais ʻ ni ’
+
+ORANGE, TEAL, BLUE, INK, GREY = '#d9480f', '#0b7f86', '#1c64a8', '#1b2430', '#6b7480'
+DEAD_MARK = {'circumflex': '^', 'grave': '`', 'tilde': '~', 'acute': '´', 'macron': '¯', 'diaeresis': '¨'}
+HIGHLIGHT = {(33, 'shift'): ORANGE, (21, 'base'): TEAL}     # touche morte macron ; touche du 'eta
+
+# Disposition physique du clavier AZERTY du Mac (ISO) : (code, largeur en unités) ; None = touche de fonction
 ROWS = [
-    [10, 18, 19, 20, 21, 23, 22, 26, 28, 25, 29, 27, 24, ('⌫', 2)],
-    [('⇥', 1.5), 12, 13, 14, 15, 17, 16, 32, 34, 31, 35, 33, 30, ('↩', 1.5, 'ret-top')],
-    [('⇪', 1.75), 0, 1, 2, 3, 5, 4, 38, 40, 37, 41, 39, 42, ('', 1.25, 'ret-bot')],
-    [('⇧', 1.25), 50, 6, 7, 8, 9, 11, 45, 46, 43, 47, 44, ('⇧', 2.75)],
+    [(10, 1), (18, 1), (19, 1), (20, 1), (21, 1), (23, 1), (22, 1), (26, 1), (28, 1), (25, 1), (29, 1), (27, 1),
+     (24, 1), ('⌫', 1.5)],
+    [('⇥', 1.5), (12, 1), (13, 1), (14, 1), (15, 1), (17, 1), (16, 1), (32, 1), (34, 1), (31, 1), (35, 1), (33, 1),
+     (30, 1), ('RETURN', 1)],
+    [('⇪', 1.75), (0, 1), (1, 1), (2, 1), (3, 1), (5, 1), (4, 1), (38, 1), (40, 1), (37, 1), (41, 1), (39, 1),
+     (42, 1)],
+    [('⇧', 1.25), (50, 1), (6, 1), (7, 1), (8, 1), (9, 1), (11, 1), (45, 1), (46, 1), (43, 1), (44, 1), (47, 1),
+     ('⇧ ', 2.25)],
+    [('fn', 1), ('control', 1), ('option', 1), ('command', 1.25), (49, 5), ('command ', 1.25), ('option ', 1),
+     ('ARROWS', 3)],
 ]
-BOTTOM = {
-    'mac': [('fn', 1), ('ctrl', 1), ('⌥', 1, 'mod'), ('⌘', 1.25), ('espace', 5.5, 'space'), ('⌘', 1.25), ('⌥', 1, 'mod'), ('', 3, 'arrows')],
-    'pc':  [('ctrl', 1.25), ('⊞', 1.25), ('alt = ⌥', 1.25, 'mod'), ('espace', 6.25, 'space'), ('altgr = ⌥', 1.25, 'mod'),
-            ('⊞', 1.25), ('☰', 1.25), ('ctrl', 1.25)],
-}
-# Légendes « tahitiennes » mises en valeur : (code, couche)
-HIGHLIGHT = {'mac': {(33, 'shift'), (21, 'opt')}, 'pc': {(33, 'shift'), (21, 'sopt'), (10, 'shift')}}
-LAYERS = {'base': (), 'shift': ('shift',), 'opt': ('option',), 'sopt': ('shift', 'option')}
-TERM = {'circumflex': '^', 'grave': '`', 'tilde': '~', 'acute': '´', 'macron': '¯', 'diaeresis': '¨'}
+MOD_LABEL = {'⌫': ('⌫', 'supprimer'), '⇥': ('⇥', 'tab'), '⇪': ('⇪', 'verr. maj'), '⇧': ('⇧', 'maj'),
+             '⇧ ': ('⇧', 'maj'), 'fn': ('fn', ''), 'control': ('⌃', 'control'), 'option': ('⌥', 'option'),
+             'command': ('⌘', 'command'), 'command ': ('⌘', 'command'), 'option ': ('⌥', 'option')}
+U = 100            # une unité de touche dans le dessin SVG
 
-def out(L, code, layer):
-    o, st = L.press('none', code, frozenset(LAYERS[layer]))
-    if st != 'none': return ('dead', TERM[st])
-    if not o or ord(o[0]) < 0x20 or o == '' or o in (' ', ' '): return None
-    return o
 
-def find(L, ch):
-    for layer in ('base', 'shift', 'opt', 'sopt'):
-        for code in range(51):
-            if out(L, code, layer) == ch: return (code, LAYERS[layer])
-    raise ValueError(ch)
+def key_values(L, code):
+    def v(held):
+        o, st = L.press('none', code, frozenset(held))
+        if st != 'none':
+            return ('dead', st)
+        if not o or any(ord(c) < 0x20 or 0xE000 <= ord(c) <= 0xF8FF for c in o):
+            return None
+        return o
+    return {'base': v(()), 'shift': v(('shift',)), 'opt': v(('option',)), 'shiftopt': v(('shift', 'option'))}
 
-def dead(L, accent):
-    for layer in ('base', 'shift', 'opt', 'sopt'):
-        for code in range(51):
-            if out(L, code, layer) == ('dead', accent): return (code, LAYERS[layer])
-    raise ValueError(accent)
 
-def compose(L, keys, chars):
-    """Tape <touches mortes> + chaque caractère et renvoie le résultat (vérifie la disposition)."""
-    res = []
-    for c in chars:
-        s, _ = L.type_seq(list(keys) + [find(L, c)])
-        res.append(s)
-    return ' '.join(res)
+def glyph(x, y, val, size, color, anchor='start', weight=500):
+    if val is None:
+        return ''
+    if isinstance(val, tuple):                 # touche morte : accent en orange, un peu plus bas
+        ch = DEAD_MARK[val[1]]
+        dy = size * (0.32 if ch in '¯´`¨^~' else 0)
+        return (f'<text x="{x:.1f}" y="{y + dy:.1f}" font-size="{size * 1.25:.1f}" fill="{ORANGE}" '
+                f'font-weight="700" text-anchor="{anchor}">{html.escape(ch)}</text>')
+    if val == ' ':
+        return ''
+    return (f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size:.1f}" fill="{color}" font-weight="{weight}" '
+            f'text-anchor="{anchor}">{html.escape(val)}</text>')
 
-def legend(item, cls, hl):
-    if item is None: return ''
-    extra = ' hl' if hl else ''
-    if isinstance(item, tuple):
-        dy = {'^': .28, '`': .38, '´': .38, '¯': .5, '¨': .38, '~': .02}.get(item[1], .3)
-        return f'<span class="lg {cls} dead{extra}"><i style="transform:translateY({dy}em)">{html.escape(item[1])}</i></span>'
-    return f'<span class="lg {cls}{extra}">{html.escape(item)}</span>'
 
-def key_html(L, kind, code, w):
-    b, s, o, so = (out(L, code, l) for l in ('base', 'shift', 'opt', 'sopt'))
-    hl = HIGHLIGHT[kind]
-    tahiti = any((code, l) in hl for l in LAYERS)
-    letter = isinstance(b, str) and len(b) == 1 and b.isalpha() and b.isascii() and s == b.upper()
-    parts = []
+def key_svg(L, code, x, y, w, h):
+    pad = 4
+    out = []
+    kv = key_values(L, code)
+    fill, stroke, sw = '#f7f8fa', '#c3c9d2', 2
+    for (hc, level), color in HIGHLIGHT.items():
+        if hc == code:
+            fill, stroke, sw = ('#fff0e6' if color == ORANGE else '#e3f4f4'), color, 5
+    out.append(f'<rect x="{x + pad}" y="{y + pad}" width="{w - 2 * pad}" height="{h - 2 * pad}" rx="12" '
+               f'fill="{fill}" stroke="{stroke}" stroke-width="{sw}"/>')
+    if code == 49:
+        out.append(f'<text x="{x + w / 2}" y="{y + h * 0.62}" font-size="20" fill="{GREY}" text-anchor="middle">'
+                   'espace — avec ⌥ : espace insécable</text>')
+        return ''.join(out)
+    b, s, o, so = kv['base'], kv['shift'], kv['opt'], kv['shiftopt']
+    lx, rx = x + 16, x + w - 16
+    top, bot = y + 40, y + h - 20
+    letter = isinstance(b, str) and b.isalpha() and len(b) == 1 and s == b.upper() and b != s
     if letter:
-        parts.append(f'<span class="lg letter">{b.upper()}</span>')
+        out.append(glyph(lx, y + h * 0.56, s, 40, INK, weight=600))
     else:
-        parts.append(legend(s, 'tl', (code, 'shift') in hl))
-        parts.append(legend(b, 'bl', (code, 'base') in hl))
-    parts.append(legend(so, 'tr', (code, 'sopt') in hl))
-    parts.append(legend(o, 'br', (code, 'opt') in hl))
-    return f'<div class="key{" tahiti" if tahiti else ""}" style="--w:{w}">{"".join(parts)}</div>'
+        out.append(glyph(lx, top, s, 29, INK))
+        out.append(glyph(lx, bot, b, 29, INK))
+    out.append(glyph(rx, top, so, 23, BLUE, anchor='end'))
+    out.append(glyph(rx, bot, o, 23, BLUE, anchor='end'))
+    return ''.join(out)
 
-U, GAP = 18.0, 1.1   # mm : pas d'une touche, espace entre touches
 
-def iso_return():
-    W, H, x0, ht, r = 1.5 * U - GAP, 2 * U - GAP, 0.25 * U, U - GAP, 2.0
-    d = (f'M{r},0 H{W-r} Q{W},0 {W},{r} V{H-r} Q{W},{H} {W-r},{H} H{x0+r} Q{x0},{H} {x0},{H-r} '
-         f'V{ht} H{r} Q0,{ht} 0,{ht-r} V{r} Q0,0 {r},0 Z')
-    return (f'<div class="retslot" style="--w:1.5"><svg width="{W}mm" height="{H}mm" viewBox="-0.3 -0.3 {W+0.6} {H+0.6}">'
-            '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/>'
-            '<stop offset="1" stop-color="#f1f5f9"/></linearGradient></defs>'
-            f'<path d="{d}" fill="url(#g)" stroke="#cbd5e1" stroke-width="0.3"/></svg><span>↩</span></div>')
+def mod_svg(name, x, y, w, h):
+    pad = 4
+    sym, word = MOD_LABEL[name]
+    right = name.endswith(' ') or name == '⌫'
+    tx = x + w - 16 if right else x + 16
+    anchor = 'end' if right else 'start'
+    return (f'<rect x="{x + pad}" y="{y + pad}" width="{w - 2 * pad}" height="{h - 2 * pad}" rx="12" fill="#eceef2" '
+            f'stroke="#c3c9d2" stroke-width="2"/>'
+            f'<text x="{tx}" y="{y + 40}" font-size="22" fill="{GREY}" text-anchor="{anchor}">{html.escape(sym)}</text>'
+            f'<text x="{tx}" y="{y + h - 20}" font-size="17" fill="{GREY}" text-anchor="{anchor}">{word}</text>')
 
-def special_html(label, w, cls=''):
-    if cls == 'ret-top': return iso_return()
-    if cls == 'ret-bot': return f'<div class="retslot" style="--w:{w}"></div>'
-    if cls == 'arrows':
-        return (f'<div class="arrows" style="--w:{w}"><div class="key sp" style="--w:1">←</div>'
-                '<div class="updown"><div class="key sp half">↑</div><div class="key sp half">↓</div></div>'
-                '<div class="key sp" style="--w:1">→</div></div>')
-    return f'<div class="key sp {cls}" style="--w:{w}"><span>{html.escape(label)}</span></div>'
 
-def keyboard(L, kind):
-    rows = []
-    for r in ROWS + [BOTTOM[kind]]:
-        cells = []
-        for k in r:
-            if isinstance(k, int): cells.append(key_html(L, kind, k, 1))
-            else: cells.append(special_html(k[0], k[1], k[2] if len(k) > 2 else ''))
-        rows.append(f'<div class="row">{"".join(cells)}</div>')
-    return f'<div class="kbd">{"".join(rows)}</div>'
+def keyboard_svg(L):
+    H = U
+    parts = []
+    for r, row in enumerate(ROWS):
+        x = 0
+        y = r * H
+        for code, wu in row:
+            w = wu * U
+            if code == 'RETURN':
+                # touche Entrée ISO en L : 1 unité en haut, 0,75 en bas
+                x0, x1, xb = x + 4, x + w - 4, x + 0.25 * U + 4
+                y0, y1, y2 = y + 4, y + H + 4, y + 2 * H - 4
+                parts.append(f'<path d="M{x0 + 12},{y0} H{x1 - 12} Q{x1},{y0} {x1},{y0 + 12} V{y2 - 12} '
+                             f'Q{x1},{y2} {x1 - 12},{y2} H{xb + 12} Q{xb},{y2} {xb},{y2 - 12} V{y1 + 12} '
+                             f'Q{xb},{y1} {xb - 12},{y1} H{x0 + 12} Q{x0},{y1} {x0},{y1 - 12} V{y0 + 12} '
+                             f'Q{x0},{y0} {x0 + 12},{y0} Z" fill="#eceef2" stroke="#c3c9d2" stroke-width="2"/>')
+                parts.append(f'<text x="{x1 - 14}" y="{y + 40}" font-size="22" fill="{GREY}" '
+                             f'text-anchor="end">↩</text>')
+                parts.append(f'<text x="{x1 - 14}" y="{y + H + 50}" font-size="15" fill="{GREY}" '
+                             f'text-anchor="end">entrée</text>')
+            elif code == 'ARROWS':
+                kw = U
+                hh = H / 2
+                for i, (lab, xx, yy, hgt) in enumerate([('←', 0, hh, hh), ('↑', kw, 0, hh), ('↓', kw, hh, hh),
+                                                         ('→', 2 * kw, hh, hh)]):
+                    parts.append(f'<rect x="{x + xx + 4}" y="{y + yy + 3}" width="{kw - 8}" height="{hgt - 6}" '
+                                 f'rx="9" fill="#eceef2" stroke="#c3c9d2" stroke-width="2"/>'
+                                 f'<text x="{x + xx + kw / 2}" y="{y + yy + hgt / 2 + 7}" font-size="20" '
+                                 f'fill="{GREY}" text-anchor="middle">{lab}</text>')
+            elif isinstance(code, str):
+                parts.append(mod_svg(code, x, y, w, H))
+            else:
+                parts.append(key_svg(L, code, x, y, w, H))
+            x += w
+    width = 14.5 * U
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 {width + 4} {5 * H + 4}" '
+            f'class="kbd">{"".join(parts)}</svg>')
 
-def cards(L, kind):
-    mk = dead(L, '¯')
-    circ = dead(L, '^'); grave = dead(L, '`'); tilde = dead(L, '~')
-    tarava = compose(L, [mk], 'aeiou'); tarava_up = compose(L, [mk], 'AEIOU')
-    eta_m = compose(L, [mk], "'")
-    trema = compose(L, [mk, mk], 'eiuaoy')
-    circ_s = compose(L, [circ], 'aeiou'); grave_s = compose(L, [grave], 'aeiou'); tilde_s = compose(L, [tilde], 'nao')
-    if kind == 'mac':
-        eta_keys = '<b>⌥</b> + <b>\'</b> &nbsp;(touche 4)'
-        caps = 'Verr. Maj donne les capitales accentuées : ' + ' '.join(
-            L.press('none', c, frozenset({'caps'}))[0] for c in (19, 26, 25, 29, 39))
-        others = [('^ puis voyelle', circ_s), ('` (touche à gauche de ↩) puis voyelle', grave_s),
-                  ('⌥ N puis n a o', tilde_s), ('⌥ espace', 'espace insécable')]
-        sym = '@ # en haut à gauche · € = ⌥ $ · | = ⌥ Maj L · \\ = ⌥ Maj : · { } = ⌥ ( ) · [ ] = ⌥ Maj ( )'
-    else:
-        eta_keys = '<b>Maj</b> + <b>²</b> &nbsp;ou&nbsp; <b>⌥ Maj</b> + <b>\'</b>'
-        caps = 'Verr. Maj donne les chiffres, comme sous Windows.'
-        others = [('^ puis voyelle', circ_s), ('⌥ è puis voyelle', grave_s), ('⌥ é puis n a o', tilde_s)]
-        sym = 'La touche ⌥ (alt / altgr) remplace AltGr : ⌥ à = @ · ⌥ " = # · ⌥ E = € · ⌥ ( = [ · ⌥ - = |'
-    oth = ''.join(f'<div class="ex"><span class="how">{html.escape(a)}</span><span class="res">{html.escape(b)}</span></div>'
-                  for a, b in others)
-    return f'''
-    <div class="cards">
-      <div class="card main"><h3>Tārava</h3><div class="how"><b>Maj</b> + <b>^</b> &nbsp;puis la voyelle</div>
-        <div class="big">{tarava}</div><div class="big sm">{tarava_up}</div><div class="note">Maj sur la voyelle pour la majuscule</div></div>
-      <div class="card main"><h3>ʻEta</h3><div class="how">{eta_keys}</div><div class="big eta">{eta_m}</div>
-        <div class="note">ou <b>Maj</b> + <b>^</b> puis <b>'</b> &nbsp;·&nbsp; ex. : Māʻohi, ʻIa ora na</div></div>
-      <div class="card"><h3>Tréma</h3><div class="how"><b>Maj</b> + <b>^</b> deux fois, puis la voyelle</div>
-        <div class="big">{trema}</div><div class="note">Maj + ^ puis espace donne ¯</div></div>
-      <div class="card"><h3>Autres accents</h3>{oth}<div class="note">{html.escape(caps)}</div></div>
-    </div>
-    <div class="sym">{html.escape(sym)}</div>'''
 
-CSS = '''
-@page { size: A4 landscape; margin: 10mm 12mm; }
-* { box-sizing: border-box; }
-body { margin: 0; font-family: Inter, "DejaVu Sans", sans-serif; color: #0b1f3f; }
-.page { height: 189mm; display: flex; flex-direction: column; page-break-after: always; }
-.page:last-child { page-break-after: auto; }
-header { display: flex; align-items: center; gap: 5mm; margin-bottom: 4mm; }
-header img { width: 19mm; height: 19mm; }
-header h1 { font-size: 21pt; margin: 0; letter-spacing: -0.3px; }
-header h1 span { color: #0e7490; font-weight: 600; }
-header p { margin: 1mm 0 0; font-size: 9.5pt; color: #475569; }
-.legend { margin-left: auto; display: flex; gap: 4mm; align-items: center; font-size: 7.5pt; color: #475569; }
-.legend .key { --w: 1; width: 17mm; height: 17mm; }
-.legend .lg { font-size: 7.5pt; color: #475569; }
-.legend .sw { display: inline-block; width: 4mm; height: 4mm; border-radius: 1mm; vertical-align: middle; margin-right: 1mm; }
-.kbd { --u: 18mm; --gap: 1.1mm; margin-top: 2mm; display: flex; flex-direction: column; gap: var(--gap); align-self: center; }
-.row { display: flex; gap: var(--gap); }
-.key { position: relative; width: calc(var(--u) * var(--w) - var(--gap)); height: calc(var(--u) - var(--gap));
-       border: 0.3mm solid #cbd5e1; border-radius: 2mm; background: linear-gradient(#ffffff, #f1f5f9);
-       box-shadow: 0 0.5mm 0 #cbd5e1; }
-.key.sp { display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 9pt; background: #f8fafc; }
-.key.sp.mod { color: #0e7490; font-weight: 600; border-color: #67e8f9; background: #ecfeff; }
-.key.sp.space span { font-size: 8pt; }
-.retslot { position: relative; width: calc(var(--u) * var(--w) - var(--gap)); height: calc(var(--u) - var(--gap)); }
-.retslot svg { position: absolute; top: 0; left: 0; z-index: 2; overflow: visible; }
-.retslot span { position: absolute; z-index: 3; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #94a3b8; font-size: 9pt; }
-.arrows { display: flex; gap: var(--gap); width: calc(var(--u) * var(--w)); align-items: flex-end; }
-.arrows .key { height: calc(var(--u) * 0.5 - var(--gap)); }
-.updown { display: flex; flex-direction: column; gap: 0.4mm; }
-.updown .half { width: calc(var(--u) - var(--gap)); height: calc(var(--u) * 0.5 - var(--gap) - 0.2mm); }
-.key.tahiti { background: linear-gradient(#fff7ed, #ffedd5); border-color: #fb923c; box-shadow: 0 0.5mm 0 #fdba74; }
-.lg { position: absolute; line-height: 1; font-size: 11pt; font-weight: 500; }
-.lg.tl { top: 1.6mm; left: 2mm; } .lg.bl { bottom: 2mm; left: 2mm; }
-.lg.tr { top: 1.8mm; right: 1.8mm; font-size: 7.5pt; color: #0e7490; }
-.lg.br { bottom: 2.1mm; right: 1.8mm; font-size: 7.5pt; color: #0e7490; }
-.lg.letter { top: 50%; left: 2.4mm; transform: translateY(-50%); font-size: 14pt; font-weight: 600; }
-.lg.dead { border: 0.3mm solid #f97316; border-radius: 50%; width: 5mm; height: 5mm; display: inline-flex;
-           align-items: flex-start; justify-content: center; color: #c2410c; font-size: 11pt; overflow: hidden; }
-.lg.dead i { font-style: normal; display: block; line-height: 1; }
-.lg.tr.dead, .lg.br.dead { width: 3.8mm; height: 3.8mm; font-size: 8pt; }
-.lg.hl { color: #fff; background: #ea580c; font-weight: 700; font-size: 17pt; border-radius: 1.2mm; padding: 0.4mm 1.2mm 0.7mm; }
-.lg.tl.hl { top: 1mm; left: 1.4mm; } .lg.br.hl { bottom: 1.2mm; right: 1.2mm; } .lg.tr.hl { top: 1mm; right: 1.2mm; }
-.lg.dead.hl { background: #ea580c; color: #fff; border-color: #ea580c; width: 6mm; height: 6mm; padding: 0; font-size: 15pt; border-radius: 50%; }
-.cards { display: grid; grid-template-columns: 1.1fr 1fr 1fr 1.35fr; gap: 4mm; margin-top: 6mm; }
-.card { border: 0.3mm solid #e2e8f0; border-radius: 3mm; padding: 4mm 5mm; background: #f8fafc; }
-.card.main { background: linear-gradient(135deg, #0b2a5b, #0e7490); color: #fff; border: none; }
-.card h3 { margin: 0 0 2mm; font-size: 12pt; text-transform: uppercase; letter-spacing: 0.6px; color: #0e7490; }
-.card.main h3 { color: #fde68a; }
-.card .how { font-size: 10pt; }
-.card .big { font-size: 25pt; font-weight: 600; margin-top: 2mm; letter-spacing: 0.5px; }
-.card .big.eta { font-size: 46pt; line-height: 0.8; margin: 3mm 0 0; }
-.card .big.sm { font-size: 17pt; margin-top: 0.5mm; opacity: 0.9; }
-.card .note { font-size: 8.5pt; margin-top: 2mm; opacity: 0.8; }
-.card .ex { display: flex; justify-content: space-between; gap: 2mm; font-size: 9.5pt; padding: 1mm 0;
-            border-bottom: 0.2mm dashed #e2e8f0; }
-.card .ex .res { font-weight: 600; white-space: nowrap; }
-.sym { font-size: 9pt; color: #475569; margin-top: 4mm; }
-footer { margin-top: auto; font-size: 7.5pt; color: #94a3b8; display: flex; justify-content: space-between; }
-'''
+def legend_svg():
+    s = 110
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {s} {s}" class="legend-key">'
+            f'<rect x="3" y="3" width="{s - 6}" height="{s - 6}" rx="14" fill="#f7f8fa" stroke="#c3c9d2" stroke-width="2"/>'
+            f'<text x="16" y="42" font-size="24" fill="{INK}">⇧</text>'
+            f'<text x="16" y="{s - 20}" font-size="15" fill="{INK}">seule</text>'
+            f'<text x="{s - 14}" y="42" font-size="24" fill="{BLUE}" text-anchor="end">⇧⌥</text>'
+            f'<text x="{s - 14}" y="{s - 18}" font-size="24" fill="{BLUE}" text-anchor="end">⌥</text></svg>')
 
-def page(L, kind, logo_uri):
-    title = 'Aide-mémoire' if kind == 'mac' else 'Clavier PC'
-    sub = ('Disposition tahitienne pour le clavier AZERTY du Mac (MacBook, iMac, Magic Keyboard)' if kind == 'mac'
-           else 'Disposition « Maohi-PC » — identique à la version Windows, pour un clavier PC branché sur le Mac')
-    sample = '<div class="key" style="--w:1"><span class="lg tl">Maj</span><span class="lg bl">seule</span>' \
-             '<span class="lg tr">⌥Maj</span><span class="lg br">⌥</span></div>'
-    return f'''
-<section class="page">
-  <header>
-    <img src="{logo_uri}">
-    <div><h1>Clavier Maohi · <span>{title}</span></h1><p>{html.escape(sub)}</p></div>
-    <div class="legend">{sample}
-      <div><span class="sw" style="border:0.25mm solid #f97316;border-radius:50%"></span>touche morte<br>
-      <span class="sw" style="background:#ffedd5;border:0.25mm solid #fb923c"></span>touches tahitiennes</div></div>
-  </header>
-  {keyboard(L, kind)}
-  {cards(L, kind)}
-  <footer><span>Clavier Maohi {VERSION} pour macOS — HOOMANA MEDIA - Fait avec passion en Polynésie</span>
-  <span>Clavier à l'écran : menu de saisie › Afficher le visualiseur de clavier</span></footer>
-</section>'''
 
-def main(layout_dir, logo, pdf):
-    logo_uri = 'data:image/png;base64,' + base64.b64encode(open(logo, 'rb').read()).decode()
-    pages = ''
-    for fname, kind in (('Maohi.keylayout', 'mac'), ('Maohi-PC.keylayout', 'pc')):   # une page par disposition présente
-        path = os.path.join(layout_dir, fname)
-        if os.path.exists(path): pages += page(Layout(path), kind, logo_uri)
-    doc = (f'<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Clavier Maohi {VERSION}</title>'
-           f'<style>{CSS}</style></head><body>{pages}</body></html>')
-    tmp = tempfile.mkdtemp()
-    src = os.path.join(tmp, 'carte.html'); open(src, 'w', encoding='utf-8').write(doc)
-    chrome = next((c for c in ('google-chrome', 'chromium', 'chromium-browser',
-                   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome') if shutil.which(c) or os.path.exists(c)), None)
-    if not chrome: sys.exit('Chrome/Chromium introuvable : carte non générée (HTML : %s)' % src)
-    subprocess.run([chrome, '--headless=new', '--no-sandbox', '--disable-gpu', '--no-pdf-header-footer',
-                    f'--print-to-pdf={os.path.abspath(pdf)}', 'file://' + src],
-                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    shutil.copy(src, os.path.splitext(pdf)[0] + '.html') if os.environ.get('MAOHI_GARDER_HTML') else None
+def kbd(label, color=None):
+    style = f' style="border-color:{color};color:{color}"' if color else ''
+    return f'<span class="k"{style}>{html.escape(label)}</span>'
+
+
+def page_html(L):
+    logo = base64.b64encode(open(LOGO, 'rb').read()).decode()
+    plus = '<span class="op">+</span>'
+    then = '<span class="op">puis</span>'
+    maj_circ = f'{kbd("Maj", ORANGE)}{plus}{kbd("^", ORANGE)}'
+    cards = f'''
+<div class="card" style="--c:{ORANGE}">
+  <h2>Tārava <small>voyelles longues</small></h2>
+  <p>{maj_circ} {then} la voyelle</p>
+  <p class="big">ā ē ī ō ū</p>
+  <p>{maj_circ} {then} {kbd("Maj")}{plus}la voyelle</p>
+  <p class="big">Ā Ē Ī Ō Ū</p>
+</div>
+<div class="card" style="--c:{TEAL}">
+  <h2>{APOS}Eta</h2>
+  <p>Touche {kbd(APOS + "  4", TEAL)} toute seule, sans Maj : l'apostrophe droite.</p>
+  <p class="big eta">{APOS}</p>
+  <p class="ex">Mā{APOS}ohi, {APOS}Ia ora na, fa{APOS}a{APOS}amu</p>
+</div>
+<div class="card" style="--c:{ORANGE}">
+  <h2>Tréma</h2>
+  <p>{maj_circ} deux fois, {then} la voyelle</p>
+  <p class="big">ä ë ï ö ü ÿ</p>
+  <p>{maj_circ} {then} {kbd("espace")} → ¯</p>
+</div>
+<div class="card" style="--c:{BLUE}">
+  <h2>Accents français</h2>
+  <p>{kbd("^")} {then} la voyelle → â ê î ô û</p>
+  <p>{kbd("`")} {then} la voyelle → à è ù</p>
+  <p>{kbd("⌥")}{plus}{kbd("N")} {then} n → ñ</p>
+  <p>{kbd("⇪")} verr. maj → É È Ç À Ù</p>
+</div>'''
+    return f'''<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Carte du clavier Maohi</title>
+<style>
+@page {{ size: A4 landscape; margin: 0; }}
+* {{ box-sizing: border-box; }}
+html, body {{ margin: 0; }}
+body {{ font-family: Inter, "DejaVu Sans", sans-serif; font-feature-settings: "cv08" 1; color: {INK}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
+.page {{ width: 297mm; height: 210mm; padding: 9mm 12mm 7mm; display: flex; flex-direction: column; }}
+header {{ display: flex; align-items: center; gap: 5mm; }}
+header img {{ width: 21mm; height: 21mm; }}
+header .titles {{ flex: 1; }}
+h1 {{ font-size: 21pt; margin: 0; letter-spacing: -0.2pt; }}
+header .sub {{ font-size: 10.5pt; color: {GREY}; margin-top: 1mm; }}
+.legend {{ display: flex; align-items: center; gap: 3mm; font-size: 8.5pt; color: {GREY}; line-height: 1.45; }}
+.legend-key {{ width: 15mm; height: 15mm; }}
+.legend b.o {{ color: {ORANGE}; }} .legend b.b {{ color: {BLUE}; }}
+.kbd {{ width: 100%; margin-top: 5mm; font-family: Inter, "DejaVu Sans", sans-serif; font-feature-settings: "cv08" 1; }}
+.cards {{ display: grid; grid-template-columns: 1.1fr 1fr 1fr 1fr; gap: 4mm; margin-top: 6mm; }}
+.card {{ border: 0.4mm solid #dde1e7; border-top: 1.4mm solid var(--c); border-radius: 3mm; padding: 3mm 3.5mm 3.5mm; font-size: 10pt; }}
+.card h2 {{ font-size: 12pt; margin: 0 0 1.5mm; color: var(--c); }}
+.card h2 small {{ font-size: 8.5pt; color: {GREY}; font-weight: 500; }}
+.card p {{ margin: 1.2mm 0; line-height: 1.5; }}
+.card .big {{ font-size: 17pt; font-weight: 600; letter-spacing: 1pt; margin: 0.5mm 0 1.5mm; color: {INK}; }}
+.card .big.eta {{ font-size: 44pt; line-height: 0.85; margin: 1.5mm 0 0; color: {TEAL}; }}
+.card .ex {{ font-size: 10.5pt; font-weight: 600; }}
+.k {{ display: inline-block; min-width: 5.2mm; padding: 0.2mm 1.4mm; border: 0.35mm solid #9aa3ae; border-bottom-width: 0.7mm;
+      border-radius: 1.2mm; font-weight: 600; text-align: center; background: #fff; line-height: 1.35; white-space: pre; }}
+.op {{ color: {GREY}; margin: 0 0.8mm; font-size: 8.5pt; }}
+footer {{ margin-top: auto; display: flex; justify-content: space-between; font-size: 8pt; color: {GREY}; }}
+</style></head><body>
+<div class="page">
+<header>
+  <img src="data:image/png;base64,{logo}" alt="">
+  <div class="titles">
+    <h1>Carte du clavier Maohi</h1>
+    <div class="sub">Clavier tahitien pour macOS, sur la base du clavier AZERTY du Mac (MacBook, iMac, Magic Keyboard)</div>
+  </div>
+  <div class="legend">{legend_svg()}<div>Coin gauche : sans touche et avec <b>Maj ⇧</b><br>
+    Coin droit, <b class="b">en bleu</b> : avec <b class="b">Option ⌥</b><br>
+    <b class="o">En orange</b> : touche morte, à taper <i>avant</i> la lettre</div></div>
+</header>
+{keyboard_svg(L)}
+<div class="cards">{cards}</div>
+<footer><span>Clavier Maohi {VERSION} pour macOS — HOOMANA MEDIA - Fait avec passion en Polynésie</span>
+<span>Clavier à l'écran : menu de saisie › Afficher le visualiseur de clavier</span></footer>
+</div></body></html>'''
+
+
+def chrome():
+    for c in ('google-chrome', 'chromium', 'chromium-browser',
+              '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'):
+        p = shutil.which(c) or (c if os.path.exists(c) else None)
+        if p:
+            return p
+    sys.exit('Google Chrome est nécessaire pour fabriquer la carte PDF.')
+
+
+def main(argv):
+    L = Layout(argv[1])
+    pdf = os.path.abspath(argv[2])
+    tmp = tempfile.mkdtemp(prefix='maohi-carte-')
+    src = os.path.join(tmp, 'carte.html')
+    with open(src, 'w', encoding='utf-8') as f:
+        f.write(page_html(L))
+    subprocess.run([chrome(), '--headless', '--no-sandbox', '--disable-gpu', '--no-pdf-header-footer',
+                    f'--print-to-pdf={pdf}', 'file://' + src], check=True, capture_output=True)
+    if len(argv) > 3:
+        png = os.path.abspath(argv[3])
+        subprocess.run(['pdftoppm', '-png', '-r', '110', '-singlefile', pdf, png[:-4]], check=True)
+    shutil.rmtree(tmp, ignore_errors=True)
+    print('carte générée :', pdf)
+
 
 if __name__ == '__main__':
-    main(*sys.argv[1:4])
+    main(sys.argv)

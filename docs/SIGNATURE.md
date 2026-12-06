@@ -1,99 +1,73 @@
 # Signer et notariser « Installer Maohi »
 
-Une application signée avec votre certificat **Developer ID** et **notarisée** par Apple s'ouvre
-sans blocage sur tous les Mac : macOS affiche seulement la question habituelle « app téléchargée
-depuis Internet, voulez-vous l'ouvrir ? ».
+Une application signée avec un certificat **Developer ID** et **notarisée** par Apple s'ouvre sans
+avertissement « développeur non identifié ». Il faut un compte Apple Developer (99 $ par an) et un Mac
+avec Xcode ou les outils en ligne de commande (`xcode-select --install`).
 
-Le script `outils/fabriquer.sh` fait tout : compilation, signature, notarisation, agrafage du ticket,
-puis création de l'image disque (`.dmg`) et du `.zip`. Les étapes 1 à 3 ne se font **qu'une seule fois**.
+Les étapes 1 et 2 ne se font qu'une seule fois.
 
-## 1. Outils Xcode
+## 1. Certificat « Developer ID Application »
 
-Dans le Terminal :
+Le certificat ne peut être créé que par le **titulaire du compte** (Account Holder).
 
-```bash
-xcode-select --install
-```
+**Avec Xcode** : Xcode › Réglages › Comptes › votre équipe › Gérer les certificats › « + » ›
+**Developer ID Application**.
 
-(Inutile si Xcode est déjà installé.)
+**Sur le site** (si Xcode refuse) :
 
-## 2. Certificat « Developer ID Application »
+1. Créez une demande de certificat (CSR) dans le Terminal :
+   ```bash
+   openssl req -new -newkey rsa:2048 -nodes -keyout maohi.key -out maohi.csr \
+     -subj "/emailAddress=VOTRE_EMAIL/CN=VOTRE NOM/C=PF"
+   ```
+2. Sur [developer.apple.com › Certificates](https://developer.apple.com/account/resources/certificates/list),
+   cliquez sur « + », choisissez **Developer ID Application** (profil G2 Sub-CA), envoyez `maohi.csr`
+   et téléchargez le fichier `.cer`.
+3. Réunissez la clé et le certificat, puis importez-les dans le trousseau :
+   ```bash
+   openssl x509 -inform DER -in developerID_application.cer -out maohi.pem
+   openssl pkcs12 -export -inkey maohi.key -in maohi.pem -out maohi.p12 \
+     -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1
+   security import maohi.p12 -k ~/Library/Keychains/login.keychain-db -T /usr/bin/codesign
+   ```
+   (Les options `PBE-SHA1-3DES` et `sha1` sont nécessaires : sinon le trousseau répond
+   « MAC verification failed ».)
+4. Supprimez les fichiers temporaires `maohi.key`, `maohi.pem` et `maohi.p12` : la clé privée ne doit
+   rester que dans le trousseau.
 
-1. Ouvrez **Xcode › Réglages › Comptes**, sélectionnez votre identifiant Apple puis votre équipe.
-2. Cliquez sur **Gérer les certificats…**, puis sur **+** › **Developer ID Application**.
-
-Seul le **titulaire du compte** (Account Holder) peut créer ce certificat. Vérifiez qu'il est bien
-dans le trousseau :
-
+Vérification :
 ```bash
 security find-identity -v -p codesigning
 ```
+La liste doit contenir « Developer ID Application: … (IDENTIFIANT_ÉQUIPE) ».
 
-Une ligne `"Developer ID Application: Votre Nom (ABCDE12345)"` doit apparaître.
-Le code entre parenthèses est votre **Team ID**.
+## 2. Profil de notarisation
 
-## 3. Identifiants de notarisation
-
-1. Sur [account.apple.com](https://account.apple.com), rubrique **Connexion et sécurité ›
-   Mots de passe pour app**, créez un mot de passe (par exemple « notarisation Maohi »).
-2. Enregistrez-le dans le trousseau (remplacez l'adresse et le Team ID) :
+Créez un **mot de passe pour app** sur [account.apple.com](https://account.apple.com)
+(Connexion et sécurité › Mots de passe pour app), puis enregistrez-le dans le trousseau :
 
 ```bash
-xcrun notarytool store-credentials "maohi-notarisation" \
-    --apple-id "vous@exemple.com" --team-id "ABCDE12345"
+xcrun notarytool store-credentials maohi-notarisation \
+  --apple-id VOTRE_IDENTIFIANT_APPLE --team-id IDENTIFIANT_ÉQUIPE
 ```
 
-L'outil vous demande alors le mot de passe pour app créé à l'étape 1. Il ne sera plus jamais
-redemandé.
+La commande demande le mot de passe pour app. Il est conservé dans le trousseau : il n'apparaît
+dans aucun fichier du projet.
 
-## 4. Fabriquer la version signée
-
-Dans le Terminal, depuis le dossier du projet :
+## 3. Fabriquer la version signée
 
 ```bash
 ./outils/fabriquer.sh
 ```
 
-Comptez quelques minutes : Apple vérifie l'application, puis l'image disque. À la fin, vous obtenez
-dans `dist/` :
+Le script compile le lanceur (Apple Silicon et Intel), signe l'application avec le premier certificat
+« Developer ID Application » trouvé, la fait notariser, puis crée et notarise le `.dmg`. Comptez
+quelques minutes pour chaque notarisation. Les fichiers à publier sont dans `dist/`.
 
-| Fichier | Usage |
-|---|---|
-| `Clavier-Maohi-1.1.dmg` | à proposer au téléchargement (recommandé) |
-| `Clavier-Maohi-macOS-1.1.zip` | même contenu, en zip |
-| `SHA256SUMS.txt` | empreintes, pour vérifier les téléchargements |
-
-Si vous avez plusieurs certificats ou un autre nom de profil :
+Pour choisir un autre certificat ou un autre profil :
 
 ```bash
-MAOHI_IDENTITE="Developer ID Application: Votre Nom (ABCDE12345)" \
-MAOHI_PROFIL="mon-profil" ./outils/fabriquer.sh
+MAOHI_IDENTITE="Developer ID Application: Nom (ÉQUIPE)" MAOHI_PROFIL=autre-profil ./outils/fabriquer.sh
 ```
 
-## 5. Vérifier
-
-```bash
-spctl --assess --type execute -vv "dist/build/Installer Maohi.app"
-```
-
-Le résultat attendu est `accepted` et `source=Notarized Developer ID`.
-
-Le meilleur test reste de publier les fichiers sur GitHub, puis de les télécharger avec Safari sur
-un autre Mac.
-
-## En cas de refus
-
-Le script affiche le rapport d'Apple et s'arrête. Causes fréquentes :
-
-- **Certificat « Apple Development » au lieu de « Developer ID Application »** : refaites l'étape 2.
-- **Profil introuvable** : refaites l'étape 3 avec le même nom de profil.
-- **Horloge du Mac incorrecte** : la signature horodatée échoue ; réglez la date automatiquement.
-
-## Pour tester sans signer
-
-```bash
-./outils/fabriquer.sh --sans-signature
-```
-
-Cette commande crée un paquet non signé. Au premier lancement, macOS le bloque : il faut passer par
-Réglages Système › Confidentialité et sécurité › **Ouvrir quand même**.
+Version de test sans compte Apple Developer : `./outils/fabriquer.sh --sans-signature`.

@@ -111,9 +111,9 @@ Tārava (voyelles longues)
    Maj + ^   puis   a e i o u   →   ā ē ī ō ū
    Maj + ^   puis   Maj + A …   →   Ā Ē Ī Ō Ū
 
-ʻEta
-   Maj + ^   puis   '   →   ʻ
-   ou directement :   ⌥ Option + '  (touche 4)
+'Eta
+   touche 4, sans Maj   →   '
+   C'est l'apostrophe droite : Mā'ohi, 'Ia ora na
 
 Tréma
    Maj + ^ deux fois   puis   e i u …   →   ë ï ü
@@ -244,9 +244,9 @@ Que voulez-vous faire ?" "Désinstaller|Annuler|$act" "$act" "Annuler")
             *) log "annulé"; exit 0 ;;
         esac
     fi
-    c=$(ask "Ia ora na !
+    c=$(ask "'Ia ora na !
 
-Cet assistant installe le clavier tahitien Maohi : tārava (ā ē ī ō ū), ʻeta et tous les accents français.
+Cet assistant installe le clavier tahitien Maohi : tārava (ā ē ī ō ū), 'eta et tous les accents français.
 
 Il reprend le clavier AZERTY du Mac (MacBook, iMac, Magic Keyboard) : toutes les touches restent à leur place." "Annuler|Installer" "Installer" "Annuler")
     case "$c" in

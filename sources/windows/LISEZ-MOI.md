@@ -1,7 +1,12 @@
-# Source Windows d'origine
+# Disposition Windows d'origine
 
-`maohi.klc` est le fichier source (Microsoft Keyboard Layout Creator 1.4) de la disposition
-« Maohi » pour Windows, HOOMANA MEDIA - Fait avec passion en Polynésie.
+`maohi.klc` est la source de la disposition « Maohi » pour Windows, au format de Microsoft Keyboard
+Layout Creator (MSKLC). Le fichier est conservé en UTF-8 avec des fins de ligne Windows (CRLF).
 
-Les deux dispositions macOS sont générées à partir de ce fichier. Il a été vérifié touche par
-touche contre les DLL compilées du programme d'installation Windows d'origine.
+Le générateur s'en sert pour deux choses :
+
+- la touche morte macron (`DEADKEY 00af`) de la disposition macOS « Maohi » ;
+- la conversion fidèle « Maohi-PC », générée uniquement pendant les tests pour vérifier, touche par
+  touche, que la conversion respecte la disposition Windows.
+
+HOOMANA MEDIA - Fait avec passion en Polynésie

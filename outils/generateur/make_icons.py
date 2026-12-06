@@ -1,56 +1,47 @@
-"""Icônes du menu de saisie (Maohi.icns, Maohi-PC.icns), placées à côté des .keylayout.
+"""Icône du clavier dans le menu de saisie (clavier/Maohi.icns) : carré bleu arrondi avec un ā blanc.
 
-Les dispositions sont installées en fichiers .keylayout isolés (macOS 27 ignore les bundles) :
-macOS ne peut donc pas les teinter selon le mode clair/sombre. Les icônes sont en couleur,
-lisibles sur les deux : carré arrondi bleu (clavier Mac) ou corail (clavier PC) avec un « ā » blanc.
+Usage : python3 make_icons.py <dossier de sortie> [aperçu.png]
 """
-import io, os, struct, sys
+import os
+import sys
+
 from PIL import Image, ImageDraw, ImageFont
 
-FONTS = ['/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', '/Library/Fonts/DejaVuSans-Bold.ttf',
-         '/System/Library/Fonts/Supplemental/Arial Bold.ttf']
-FONT = next((f for f in FONTS if os.path.exists(f)), FONTS[0])
-COLORS = {'Maohi': ((11, 42, 91), (14, 116, 144)),          # bleu nuit -> turquoise (logo)
-          'Maohi-PC': ((194, 65, 12), (234, 88, 12))}     # corail (logo)
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from icns import write_icns  # noqa: E402
 
-def master(top, bottom, S=512):
+FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+TOP, BOTTOM = (10, 50, 98), (14, 110, 140)          # bleus du logo
+
+
+def master(S=1024):
     grad = Image.new('RGBA', (S, S))
-    d = ImageDraw.Draw(grad)
+    px = grad.load()
     for y in range(S):
         t = y / (S - 1)
-        d.line([(0, y), (S, y)], fill=tuple(int(a + (b - a) * t) for a, b in zip(top, bottom)) + (255,))
+        c = tuple(round(TOP[i] + (BOTTOM[i] - TOP[i]) * t) for i in range(3)) + (255,)
+        for x in range(S):
+            px[x, y] = c
     mask = Image.new('L', (S, S), 0)
-    pad = S * 0.06
-    ImageDraw.Draw(mask).rounded_rectangle([pad, pad + S * 0.04, S - pad, S - pad - S * 0.04], S * 0.2, fill=255)
+    box = (S * 0.06, S * 0.10, S * 0.94, S * 0.90)
+    ImageDraw.Draw(mask).rounded_rectangle(box, S * 0.2, fill=255)
     img = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     img.paste(grad, (0, 0), mask)
     d = ImageDraw.Draw(img)
     font = ImageFont.truetype(FONT, int(S * 0.62))
-    l, t, r, b = d.textbbox((0, 0), 'ā', font=font)
-    d.text(((S - (r - l)) / 2 - l, (S - (b - t)) / 2 - t), 'ā', font=font, fill=(255, 255, 255, 255))
+    txt = 'ā'
+    left, top, right, bottom = d.textbbox((0, 0), txt, font=font)
+    x = (S - (right - left)) / 2 - left
+    y = (S - (bottom - top)) / 2 - top
+    d.text((x, y), txt, font=font, fill=(255, 255, 255, 255))
     return img
 
-def png(im):
-    b = io.BytesIO(); im.save(b, 'PNG'); return b.getvalue()
-
-def lit(chan):
-    out = bytearray()
-    for i in range(0, len(chan), 128):
-        blk = chan[i:i + 128]; out.append(len(blk) - 1); out += blk
-    return bytes(out)
-
-def icns(img, path):
-    parts = []
-    for n, typ, mtyp in ((16, b'is32', b's8mk'), (32, b'il32', b'l8mk')):
-        r, g, b_, a = img.resize((n, n), Image.LANCZOS).split()
-        parts += [(typ, b''.join(lit(c.tobytes()) for c in (r, g, b_))), (mtyp, a.tobytes())]
-    for n, typ in ((32, b'ic11'), (64, b'ic12'), (128, b'ic07')):
-        parts.append((typ, png(img.resize((n, n), Image.LANCZOS))))
-    body = b''.join(t + struct.pack('>I', len(d) + 8) + d for t, d in parts)
-    open(path, 'wb').write(b'icns' + struct.pack('>I', len(body) + 8) + body)
 
 if __name__ == '__main__':
     out = sys.argv[1]
-    for name, (top, bottom) in COLORS.items():
-        if os.path.exists(f'{out}/{name}.keylayout'):      # une icône par disposition présente
-            icns(master(top, bottom), f'{out}/{name}.icns')
+    im = master()
+    write_icns(im, os.path.join(out, 'Maohi.icns'), sizes='petit')
+    if len(sys.argv) > 2:
+        im.resize((128, 128), Image.LANCZOS).save(sys.argv[2])
+    print('icône du clavier générée')

@@ -1,6 +1,6 @@
 <?xml version="1.1" encoding="UTF-8"?>
 <!DOCTYPE keyboard SYSTEM "file://localhost/System/Library/DTDs/KeyboardLayout.dtd">
-<!-- Maohi 1.1 (tahitien) - clavier Mac AZERTY. Base : disposition Francais d'Apple ; Maj+^ = touche morte macron (ā ē ī ō ū) -->
+<!-- Maohi 1.2 (tahitien) - clavier Mac AZERTY. Base : disposition Francais d'Apple ; Maj+^ = touche morte macron (ā ē ī ō ū) -->
 <keyboard group="126" id="-21650" name="Maohi" maxout="1">
 	<layouts>
 		<layout first="0" last="0" modifiers="Modifiers" mapSet="ANSI-ISO"/>
@@ -54,7 +54,7 @@
 			<key code="18" output="&#x0026;"/>
 			<key code="19" output="é"/>
 			<key code="20" output="&#x0022;"/>
-			<key code="21" action="u0027"/>
+			<key code="21" output="&#x0027;"/>
 			<key code="22" output="§"/>
 			<key code="23" output="("/>
 			<key code="24" output="-"/>
@@ -278,7 +278,7 @@
 			<key code="18" output="&#x0026;"/>
 			<key code="19" output="É"/>
 			<key code="20" output="&#x0022;"/>
-			<key code="21" action="u0027"/>
+			<key code="21" output="&#x0027;"/>
 			<key code="22" output="§"/>
 			<key code="23" output="("/>
 			<key code="24" output="-"/>
@@ -502,7 +502,7 @@
 			<key code="18" output="&#xF8FF;"/>
 			<key code="19" output="ë"/>
 			<key code="20" output="“"/>
-			<key code="21" output="ʻ"/>
+			<key code="21" output="‘"/>
 			<key code="22" output="¶"/>
 			<key code="23" output="{"/>
 			<key code="24" output="—"/>
@@ -726,7 +726,7 @@
 			<key code="18" output="&#xF8FF;"/>
 			<key code="19" output="ë"/>
 			<key code="20" output="“"/>
-			<key code="21" output="ʻ"/>
+			<key code="21" output="‘"/>
 			<key code="22" output="¶"/>
 			<key code="23" output="{"/>
 			<key code="24" output="—"/>
@@ -959,10 +959,6 @@
 			<when state="grave" output="`"/>
 			<when state="macron" output="¯"/>
 			<when state="tilde" output="~"/>
-		</action>
-		<action id="u0027">
-			<when state="none" output="&#x0027;"/>
-			<when state="macron" output="ʻ"/>
 		</action>
 		<action id="u0041">
 			<when state="none" output="A"/>

@@ -1,10 +1,10 @@
-CLAVIER MAOHI POUR macOS — version 1.1
+CLAVIER MAOHI POUR macOS — version 1.2
 =======================================
 
 Disposition de clavier tahitienne « Maohi » pour Mac, d'après la version
 Windows. Elle reprend le clavier AZERTY du Mac
 (MacBook, iMac, Magic Keyboard) : toutes les touches restent à leur place,
-avec en plus les tārava (ā ē ī ō ū) et le ʻeta.
+avec en plus les tārava (ā ē ī ō ū). Le 'eta est l'apostrophe droite '.
 
 Le fichier « Carte du clavier Maohi.pdf » montre toutes les touches et peut être
 imprimé.
@@ -25,9 +25,6 @@ INSTALLATION
 
 Pour réinstaller ou désinstaller, relancez « Installer Maohi ».
 
-Version de test non signée : si macOS refuse de l'ouvrir, allez dans Réglages
-Système > Confidentialité et sécurité et cliquez sur « Ouvrir quand même ».
-
 
 INSTALLATION MANUELLE (sans l'application)
 ------------------------------------------
@@ -44,7 +41,7 @@ AIDE-MÉMOIRE
 ------------
   Maj + ^  puis  a e i o u           →  ā ē ī ō ū
   Maj + ^  puis  Maj + A E I O U     →  Ā Ē Ī Ō Ū
-  ⌥ + '  (touche 4)                  →  ʻ  (ʻeta) — ou Maj + ^ puis '
+  '  (touche 4, sans Maj)            →  '  ('eta) : Mā'ohi, 'Ia ora na
   Maj + ^  deux fois, puis  e i u …  →  ë ï ü ä ö ÿ  (tréma)
   Maj + ^  puis  espace              →  ¯
   ^  puis  voyelle                   →  â ê î ô û
@@ -61,9 +58,17 @@ Pour voir le clavier à l'écran : menu de saisie (en haut à droite) >
 « Afficher le visualiseur de clavier ».
 
 
+NOUVEAUTÉS DE LA VERSION 1.2
+----------------------------
+  • Le 'eta s'écrit avec l'apostrophe droite ' (touche 4, sans Maj),
+    comme sur le logo : Mā'ohi, 'Ia ora na.
+    Le 'eta courbe de la version 1.1 (caractère U+02BB) est retiré :
+    ⌥ + ' redonne ‘, comme sur le clavier Français d'Apple.
+  • Nouveau logo « Ma'ohi ».
+
+
 NOUVEAUTÉS DE LA VERSION 1.1
 ----------------------------
-  • ʻEta (ʻ), selon l'orthographe de l'Académie tahitienne : ⌥ + ', ou Maj + ^ puis '.
   • Le tréma revient : Maj + ^ deux fois, puis la voyelle (Noël, maïs, aigüe).
   • Maj + ^ puis Maj + Y donne Ÿ.
   • Installateur « Installer Maohi » : installation et désinstallation en un clic,
@@ -72,9 +77,8 @@ NOUVEAUTÉS DE LA VERSION 1.1
   • Une seule disposition, pour le clavier du Mac : la variante « PC » n'est plus
     fournie.
 
-Toutes les touches de la version 1.0 sont à la même place, sauf deux détails :
-  • ⌥ + ' donnait ‘ ; il donne maintenant ʻ.
-  • Maj + ^ deux fois donnait ¯ ; on l'obtient toujours avec Maj + ^ puis espace.
+Toutes les touches de la version 1.0 sont à la même place, sauf un détail :
+  Maj + ^ deux fois donnait ¯ ; on l'obtient toujours avec Maj + ^ puis espace.
 
 
 À PROPOS DE L'AVERTISSEMENT DE macOS
