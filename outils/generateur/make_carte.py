@@ -180,6 +180,8 @@ def page_html(L):
   <p>Touche {kbd(APOS + "  4", TEAL)} toute seule, sans Maj : l'apostrophe droite.</p>
   <p class="big eta">{APOS}</p>
   <p class="ex">Mā{APOS}ohi, {APOS}Ia ora na, fa{APOS}a{APOS}amu</p>
+  <p class="note">Si {APOS} devient ’ en tapant : Réglages Système › Clavier › Méthodes de saisie › Modifier…,
+  décochez « Utiliser des guillemets courbes et des tirets ».</p>
 </div>
 <div class="card" style="--c:{ORANGE}">
   <h2>Tréma</h2>
@@ -217,8 +219,9 @@ header .sub {{ font-size: 10.5pt; color: {GREY}; margin-top: 1mm; }}
 .card h2 small {{ font-size: 8.5pt; color: {GREY}; font-weight: 500; }}
 .card p {{ margin: 1.2mm 0; line-height: 1.5; }}
 .card .big {{ font-size: 17pt; font-weight: 600; letter-spacing: 1pt; margin: 0.5mm 0 1.5mm; color: {INK}; }}
-.card .big.eta {{ font-size: 44pt; line-height: 0.85; margin: 1.5mm 0 0; color: {TEAL}; }}
+.card .big.eta {{ font-size: 34pt; line-height: 0.8; margin: 1mm 0 0; color: {TEAL}; }}
 .card .ex {{ font-size: 10.5pt; font-weight: 600; }}
+.card .note {{ font-size: 7.6pt; color: {GREY}; line-height: 1.35; margin: 1.5mm 0 0; }}
 .k {{ display: inline-block; min-width: 5.2mm; padding: 0.2mm 1.4mm; border: 0.35mm solid #9aa3ae; border-bottom-width: 0.7mm;
       border-radius: 1.2mm; font-weight: 600; text-align: center; background: #fff; line-height: 1.35; white-space: pre; }}
 .op {{ color: {GREY}; margin: 0 0.8mm; font-size: 8.5pt; }}

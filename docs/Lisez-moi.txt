@@ -1,4 +1,4 @@
-CLAVIER MAOHI POUR macOS — version 1.2
+CLAVIER MAOHI POUR macOS — version 1.3
 =======================================
 
 Disposition de clavier tahitienne « Maohi » pour Mac, d'après la version
@@ -56,6 +56,32 @@ Verr. Maj donne les capitales accentuées (É È Ç À Ù). Pour les chiffres, u
 
 Pour voir le clavier à l'écran : menu de saisie (en haut à droite) >
 « Afficher le visualiseur de clavier ».
+
+
+LE 'ETA RESTE DROIT
+-------------------
+Le clavier tape toujours l'apostrophe droite '. Mais pendant la frappe, macOS
+la remplace par l'apostrophe courbe ’ si le réglage « Utiliser des guillemets
+courbes et des tirets » est actif, ce qui est le cas par défaut.
+
+L'installateur propose de désactiver ce réglage. Pour le faire à la main :
+Réglages Système > Clavier > Méthodes de saisie > Modifier… > Toutes les
+méthodes de saisie > décochez « Utiliser des guillemets courbes et des tirets ».
+Ce réglage concerne tout le Mac et se fait une seule fois. Quittez et rouvrez
+ensuite les apps déjà ouvertes. Pour revenir en arrière, recochez la case.
+
+Certaines apps ont leur propre réglage, à désactiver une fois aussi :
+  • Pages, Keynote, Numbers : Réglages > Correction automatique ;
+  • Microsoft Word : Outils > Correction automatique > Lors de la frappe ;
+  • Google Docs : Outils > Préférences.
+Dans TextEdit, Notes ou Mail, le menu Édition > Substitutions permet aussi de
+le désactiver pour le document en cours.
+
+
+NOUVEAUTÉS DE LA VERSION 1.3
+----------------------------
+  • L'installateur propose de garder le 'eta droit : il peut désactiver le
+    remplacement automatique de ' par ’ (voir « Le 'eta reste droit »).
 
 
 NOUVEAUTÉS DE LA VERSION 1.2

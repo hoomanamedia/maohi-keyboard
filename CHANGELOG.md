@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 1.3 — décembre 2026
+
+- **Le 'eta reste droit** : macOS remplace ' par ’ pendant la frappe (réglage « Utiliser des guillemets
+  courbes et des tirets », actif par défaut). L'installateur propose maintenant de désactiver ce réglage,
+  une seule fois pour tout le Mac. Il ne pose la question que si le réglage est actif.
+- Aide-mémoire, Lisez-moi, README et carte du clavier : explication du réglage, et des réglages propres
+  à Pages, Keynote, Numbers, Word et Google Docs.
+
 ## 1.2 — décembre 2026
 
 - **'Eta : l'apostrophe droite '** (U+0027), sur la touche 4, sans Maj, comme dans *Mā'ohi*.

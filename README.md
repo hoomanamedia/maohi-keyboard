@@ -6,10 +6,8 @@
 
 ---
 
-Le clavier « Maohi » est un clavier tahitien initialement développé pour Windows. Une version pour Mac a ensuite été proposée, mais sa compatibilité s’arrête à macOS Monterey (12), sorti en 2021.
-
-Ce nouveau projet vient donc prolonger cette initiative en proposant une version compatible avec les anciennes générations de macOS, mais également avec les versions les plus récentes, jusqu’à la dernière en date !
-
+« Maohi » est une disposition de clavier tahitienne, d'abord créée pour Windows.
+Ce projet en propose une version pour **macOS**, avec un installateur en un clic.
 
 - **Disposition « Maohi »**, sur la base du clavier AZERTY du Mac : toutes les touches restent à leur place, avec en plus les tārava. Le 'eta est l'apostrophe droite **'** de la touche 4.
 - **Installateur « Installer Maohi »** : il installe, met à jour ou désinstalle le clavier, sans mot de passe administrateur.
@@ -19,7 +17,7 @@ Ce nouveau projet vient donc prolonger cette initiative en proposant une version
 
 ## Télécharger
 
-Rendez-vous sur la page **[Releases](../../releases/latest)** et téléchargez `Clavier-Maohi-1.2.dmg`.
+Rendez-vous sur la page **[Releases](../../releases/latest)** et téléchargez `Clavier-Maohi-1.3.dmg`.
 Le même contenu existe en `.zip`.
 
 ## Installer
@@ -46,6 +44,8 @@ Fermez ensuite la session, puis ajoutez « Maohi » dans **Réglages Système �
 | â ê î ô û | **^** puis la voyelle |
 
 Toutes les autres touches sont celles de la disposition « Français » d'Apple.
+
+> **Le 'eta reste droit.** Le clavier tape toujours l'apostrophe droite `'`. Mais, par défaut, macOS la remplace par ’ pendant la frappe. L'installateur propose de désactiver ce remplacement. Pour le faire à la main : **Réglages Système › Clavier › Méthodes de saisie › Modifier… › Toutes les méthodes de saisie**, puis décochez **« Utiliser des guillemets courbes et des tirets »**. Le réglage se fait une seule fois pour tout le Mac. Pages, Keynote, Numbers, Word et Google Docs ont leur propre réglage de correction automatique.
 
 Pour voir le clavier à l'écran : menu de saisie › **Afficher le visualiseur de clavier**.
 

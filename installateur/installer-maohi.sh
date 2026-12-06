@@ -114,6 +114,9 @@ Tārava (voyelles longues)
 'Eta
    touche 4, sans Maj   →   '
    C'est l'apostrophe droite : Mā'ohi, 'Ia ora na
+   Si ' devient ’ en tapant : Réglages Système > Clavier >
+   Méthodes de saisie > Modifier… > Toutes les méthodes de saisie >
+   décochez « Utiliser des guillemets courbes et des tirets ».
 
 Tréma
    Maj + ^ deux fois   puis   e i u …   →   ë ï ü
@@ -158,6 +161,35 @@ $DEST_DIR" "OK" "OK" "" >/dev/null
 Il disparaîtra complètement du menu de saisie à la prochaine ouverture de session." "OK" "OK" "" >/dev/null
 }
 
+# Pendant la frappe, macOS remplace ' par ’ (« Utiliser des guillemets courbes et des tirets »,
+# actif par défaut) : le 'eta ne reste alors pas droit. C'est un réglage global de l'utilisateur,
+# le même que la case des Réglages Système : il se fait une seule fois.
+guillemets_courbes_actifs() {
+    [ "$(defaults read -g NSAutomaticQuoteSubstitutionEnabled 2>/dev/null)" != "0" ]
+}
+
+eta_droit() {
+    guillemets_courbes_actifs || { log "guillemets courbes déjà désactivés"; return 0; }
+    local c
+    c=$(ask "Garder le 'eta droit ?
+
+Pendant la frappe, macOS remplace l'apostrophe droite ' par l'apostrophe courbe ’. C'est le réglage « Utiliser des guillemets courbes et des tirets », actif par défaut.
+
+Pour que le 'eta reste droit, l'installateur peut désactiver ce réglage. Il concerne tout le Mac et se fait une seule fois. Quittez et rouvrez ensuite les apps déjà ouvertes.
+
+Pages, Keynote, Numbers, Word et Google Docs ont leur propre réglage : voir le Lisez-moi." "Laisser tel quel|Garder le 'eta droit" "Garder le 'eta droit" "")
+    if [ "$c" = "Garder le 'eta droit" ]; then
+        if defaults write -g NSAutomaticQuoteSubstitutionEnabled -bool false 2>>"$LOG" \
+            && defaults write -g NSAutomaticDashSubstitutionEnabled -bool false 2>>"$LOG"; then
+            log "guillemets courbes et tirets désactivés"
+        else
+            log "échec de la désactivation des guillemets courbes"
+        fi
+    else
+        log "guillemets courbes laissés actifs"
+    fi
+}
+
 avertissement_macos() {   # explique l'avertissement « Installed Input Source » de macOS avant d'installer
     local c
     c=$(ask "Avertissement de macOS.
@@ -189,6 +221,7 @@ $DEST_DIR" "OK" "OK" "" >/dev/null; return 1
 $LOG" "OK" "OK" "" >/dev/null; return 1
     fi
     log "copié dans $DEST_DIR"
+    eta_droit
 
     res=$(osascript -l JavaScript "$JS" enable "$id" "$DEST_DIR/$name.keylayout" 2>>"$LOG")
     log "activation : $res"
