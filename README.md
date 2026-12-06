@@ -6,8 +6,9 @@
 
 ---
 
-« Maohi » est une disposition de clavier tahitienne, d'abord créée pour Windows.
-Ce projet en propose une version pour **macOS**, avec un installateur en un clic.
+Le clavier « Maohi » est un clavier tahitien initialement développé pour Windows. Une version pour Mac a ensuite été proposée, mais sa compatibilité semble s’arrêter à macOS Monterey (12), sorti en 2021.
+
+Ce nouveau projet propose une version adaptée aux macOS antérieurs à Monterey, avec un installateur simplifié en un seul clic. De quoi faciliter son installation et son utilisation.
 
 - **Disposition « Maohi »**, sur la base du clavier AZERTY du Mac : toutes les touches restent à leur place, avec en plus les tārava. Le 'eta est l'apostrophe droite **'** de la touche 4.
 - **Installateur « Installer Maohi »** : il installe, met à jour ou désinstalle le clavier, sans mot de passe administrateur.
